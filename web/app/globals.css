@@ -1,0 +1,195 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: #f8fafc;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+textarea,
+select {
+  font: inherit;
+}
+
+.mainLayout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.contentWrapper {
+  width: min(1080px, 100% - 32px);
+  margin: 0 auto;
+  padding: 32px 0 64px;
+}
+
+.pageCard {
+  background: #ffffff;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 28px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+  padding: 32px;
+}
+
+.sectionHeading {
+  margin: 0 0 20px;
+  font-size: clamp(1.75rem, 2vw, 2.25rem);
+  line-height: 1.05;
+}
+
+.formGroup {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.inputLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.textAreaField,
+.selectField {
+  width: 100%;
+  min-height: 120px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid #cbd5e1;
+  outline: none;
+  background: white;
+  color: #0f172a;
+}
+
+.selectField {
+  min-height: auto;
+}
+
+.textAreaField:focus,
+.selectField:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+}
+
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 24px;
+  border: none;
+  border-radius: 14px;
+  color: white;
+  background: #2563eb;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.primaryButton:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.resultBox,
+.historyCard {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 24px;
+}
+
+.resultBox {
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+}
+
+.historyCard {
+  margin-top: 24px;
+  display: grid;
+  gap: 14px;
+}
+
+.historyItem {
+  border-radius: 16px;
+  border: 1px solid #cbd5e1;
+  padding: 18px;
+  background: white;
+}
+
+.historyItem strong {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.placeholderText {
+  color: #64748b;
+}
+
+.siteHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 28px 0;
+}
+
+.siteHeader h1 {
+  margin: 0;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+}
+
+.siteHeader p {
+  margin: 0;
+  color: #475569;
+}
+
+button {
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+button:hover {
+  background-color: #1e40af;
+}
+
+textarea {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  font-family: monospace;
+  font-size: 14px;
+  resize: vertical;
+}
+
+select {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  margin-bottom: 10px;
+}
