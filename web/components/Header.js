@@ -1,4 +1,6 @@
-export default function Header() {
+import { memo } from "react";
+
+function Header() {
   return (
     <header className="siteHeader">
       <h1>本地 AI 系统</h1>
@@ -6,3 +8,5 @@ export default function Header() {
     </header>
   );
 }
+
+export default memo(Header);

@@ -6,6 +6,10 @@ import Header from "@/components/Header";
 import HistoryBox from "@/components/HistoryBox";
 import ResultBox from "@/components/ResultBox";
 
+const MAX_HISTORY = 10;
+const BATCH_SIZE = 10;
+const DELAY = 50;
+
 const CodePage = () => {
   const searchParams = useSearchParams();
   const initialPrompt = searchParams.get("prompt") ?? "";
@@ -14,34 +18,60 @@ const CodePage = () => {
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
   const abortRef = useRef(null);
-  const requestIdRef = useRef(null);
+  const timeoutIdRef = useRef(null);
+  const abortControllerRef = useRef(null);
 
   useEffect(() => {
     setPrompt(initialPrompt);
   }, [initialPrompt]);
 
+  const clearTimer = useCallback(() => {
+    if (timeoutIdRef.current) {
+      clearTimeout(timeoutIdRef.current);
+      timeoutIdRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     return () => {
-      if (requestIdRef.current) {
-        cancelAnimationFrame(requestIdRef.current);
+      if (timeoutIdRef.current) {
+        clearTimeout(timeoutIdRef.current);
+        timeoutIdRef.current = null;
+      }
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
     };
   }, []);
 
   const streamResult = useCallback((text, requestId) => {
-    let index = 0;
+    clearTimer();
+    abortRef.current = requestId;
+
+    let currentIndex = 0;
+    let fullText = text;
+
     const render = () => {
-      if (abortRef.current !== requestId) {
+      if (abortRef.current !== requestId) return;
+
+      if (currentIndex >= fullText.length) {
+        timeoutIdRef.current = null;
         return;
       }
-      if (index < text.length) {
-        setResult((prev) => prev + text[index]);
-        index++;
-        requestIdRef.current = requestAnimationFrame(render);
-      }
+
+      const nextIndex = Math.min(currentIndex + BATCH_SIZE, fullText.length);
+      const chunk = fullText.slice(currentIndex, nextIndex);
+
+      setResult(prev => prev + chunk);
+
+      currentIndex = nextIndex;
+
+      timeoutIdRef.current = setTimeout(render, DELAY);
     };
-    requestIdRef.current = requestAnimationFrame(render);
-  }, []);
+
+    setResult('');
+    timeoutIdRef.current = setTimeout(render, DELAY);
+  }, [clearTimer]);
 
   const handleGenerate = async () => {
     if (!prompt.trim()) {
@@ -49,11 +79,16 @@ const CodePage = () => {
       return;
     }
 
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
     const currentRequestId = Date.now();
     abortRef.current = currentRequestId;
 
     setLoading(true);
-    setResult("");
 
     try {
       const response = await fetch("/api/ai/generate", {
@@ -61,6 +96,7 @@ const CodePage = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: prompt.trim(), taskType: "code" }),
         cache: "no-store",
+        signal: abortController.signal,
       });
 
       if (abortRef.current !== currentRequestId) {
@@ -81,8 +117,11 @@ const CodePage = () => {
       }
 
       streamResult(text, currentRequestId);
-      setHistory((prev) => [{ taskType: "code", result: text }, ...prev]);
+      setHistory((prev) => [{ taskType: "code", result: text }, ...prev].slice(0, MAX_HISTORY));
     } catch (error) {
+      if (error.name === 'AbortError') {
+        return;
+      }
       if (abortRef.current === currentRequestId) {
         setResult(`请求失败：${error.message}`);
       }

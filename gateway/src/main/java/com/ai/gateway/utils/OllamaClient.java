@@ -1,10 +1,14 @@
 package com.ai.gateway.utils;
 
 import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.util.Timeout;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,8 +20,14 @@ import org.springframework.http.HttpStatus;
 public class OllamaClient {
 
     private static final String BASE_URL = "http://127.0.0.1:11434/api/generate";
-    
-    private static final CloseableHttpClient HTTP_CLIENT = HttpClients.createDefault();
+
+    private static final CloseableHttpClient HTTP_CLIENT = HttpClients.custom()
+            .setConnectionManager(
+                    PoolingHttpClientConnectionManagerBuilder.create().setMaxConnTotal(20).setMaxConnPerRoute(10)
+                            .setDefaultConnectionConfig(
+                                    ConnectionConfig.custom().setConnectTimeout(Timeout.ofSeconds(30)).build())
+                            .build())
+            .setDefaultRequestConfig(RequestConfig.custom().setResponseTimeout(Timeout.ofMinutes(10)).build()).build();
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private OllamaClient() {
@@ -30,11 +40,16 @@ public class OllamaClient {
             ObjectNode jsonBody = OBJECT_MAPPER.createObjectNode();
             jsonBody.put("model", model);
             jsonBody.put("prompt", prompt);
-            
+            jsonBody.put("stream", false);
+
             post.setEntity(new StringEntity(OBJECT_MAPPER.writeValueAsString(jsonBody), ContentType.APPLICATION_JSON));
 
-            try (var response = HTTP_CLIENT.execute(post)) {
-                JsonNode root = OBJECT_MAPPER.readTree(response.getEntity().getContent());
+            try (var response = HTTP_CLIENT.execute(post); var inputStream = response.getEntity().getContent()) {
+                if (response.getCode() != 200) {
+                    throw new ResponseStatusException(HttpStatus.valueOf(response.getCode()),
+                            "Ollama 返回错误状态码: " + response.getCode());
+                }
+                JsonNode root = OBJECT_MAPPER.readTree(inputStream);
 
                 System.out.println("Ollama 返回 JSON: " + root.toPrettyString());
 
@@ -61,8 +76,7 @@ public class OllamaClient {
             throw e;
         } catch (Exception e) {
             e.printStackTrace();
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "调用 Ollama 出错: " + e.getMessage());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "调用 Ollama 出错: " + e.getMessage());
         }
     }
 }

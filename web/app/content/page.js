@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import HistoryBox from "@/components/HistoryBox";
-import ResultBox from "@/components/ResultBox";
-import ReactMarkdown from "react-markdown";
+import ContentResultBox from "@/components/ContentResultBox";
+
+const MAX_HISTORY = 10;
 
 const ContentPage = () => {
   const searchParams = useSearchParams();
@@ -15,7 +16,8 @@ const ContentPage = () => {
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
   const abortRef = useRef(null);
-  const requestIdRef = useRef(null);
+  const abortControllerRef = useRef(null);
+  const resultBoxRef = useRef(null);
 
   useEffect(() => {
     setPrompt(initialPrompt);
@@ -23,25 +25,10 @@ const ContentPage = () => {
 
   useEffect(() => {
     return () => {
-      if (requestIdRef.current) {
-        cancelAnimationFrame(requestIdRef.current);
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
     };
-  }, []);
-
-  const streamResult = useCallback((text, requestId) => {
-    let index = 0;
-    const render = () => {
-      if (abortRef.current !== requestId) {
-        return;
-      }
-      if (index < text.length) {
-        setResult((prev) => prev + text[index]);
-        index++;
-        requestIdRef.current = requestAnimationFrame(render);
-      }
-    };
-    requestIdRef.current = requestAnimationFrame(render);
   }, []);
 
   const handleGenerate = async () => {
@@ -50,11 +37,16 @@ const ContentPage = () => {
       return;
     }
 
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
     const currentRequestId = Date.now();
     abortRef.current = currentRequestId;
 
     setLoading(true);
-    setResult("");
 
     try {
       const response = await fetch("/api/ai/generate", {
@@ -64,6 +56,7 @@ const ContentPage = () => {
         },
         body: JSON.stringify({ prompt: prompt.trim(), taskType: "content" }),
         cache: "no-store",
+        signal: abortController.signal,
       });
 
       if (abortRef.current !== currentRequestId) {
@@ -83,9 +76,14 @@ const ContentPage = () => {
         return;
       }
 
-      streamResult(text, currentRequestId);
-      setHistory((prev) => [{ taskType: "content", result: text }, ...prev]);
+      if (resultBoxRef.current) {
+        resultBoxRef.current.streamResult(text, currentRequestId);
+      }
+      setHistory((prev) => [{ taskType: "content", result: text }, ...prev].slice(0, MAX_HISTORY));
     } catch (error) {
+      if (error.name === 'AbortError') {
+        return;
+      }
       if (abortRef.current === currentRequestId) {
         setResult(`请求失败：${error.message}`);
       }
@@ -119,9 +117,7 @@ const ContentPage = () => {
           </button>
         </div>
 
-        <div className="resultBox">
-          {result ? <ReactMarkdown>{result}</ReactMarkdown> : <p className="placeholderText">生成结果会显示在这里...</p>}
-        </div>
+        <ContentResultBox ref={resultBoxRef} result={result} setResult={setResult} />
 
         <HistoryBox history={history} />
       </section>

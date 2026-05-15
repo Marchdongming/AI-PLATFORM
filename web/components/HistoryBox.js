@@ -1,4 +1,6 @@
-export default function HistoryBox({ history }) {
+import { memo } from "react";
+
+function HistoryBox({ history }) {
   return (
     <div className="historyCard">
       <h3>历史记录</h3>
@@ -11,3 +13,5 @@ export default function HistoryBox({ history }) {
     </div>
   );
 }
+
+export default memo(HistoryBox);

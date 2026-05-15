@@ -124,6 +124,8 @@ select {
   white-space: pre-wrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
     "Courier New", monospace;
+  max-height: 500px;
+  overflow-y: auto;
 }
 
 .historyCard {
